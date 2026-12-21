@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>登下校QR読み取りテスト</title>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #eaf3f8;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+}
+
+h1 {
+  color: #075a78;
+}
+
+select, button {
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  font-size: 18px;
+  border-radius: 8px;
+}
+
+button {
+  background: #08789b;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+#reader {
+  width: 100%;
+  margin-top: 20px;
+}
+
+#result {
+  margin-top: 20px;
+  padding: 20px;
+  background: #e7f3fa;
+  border-radius: 10px;
+  font-size: 20px;
+  font-weight: bold;
+  white-space: pre-line;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>登下校QR読み取りテスト</h1>
+
+<p>テスト生徒1001〜1003専用</p>
+
+<label for="kind">登下校区分</label>
+
+<select id="kind">
+  <option value="登校">登校</option>
+  <option value="下校">下校</option>
+</select>
+
+<button id="start" onclick="startScanner()">
+カメラを開始
+</button>
+
+<button id="stop" onclick="stopScanner()" disabled>
+カメラを停止
+</button>
+
+<div id="reader"></div>
+
+<div id="result" role="status" aria-live="polite">
+QRコードを読み取ってください
+</div>
+
+<p>
+※この画面では保存処理を行いません。
+</p>
+
+</div>
+
+<script>
+
+let scanner = null;
+let running = false;
+let busy = false;
+let lastId = "";
+let lastTime = 0;
+
+async function startScanner() {
+
+  if (running || busy) return;
+
+  busy = true;
+
+  document.getElementById("start").disabled = true;
+
+  try {
+
+    if (!scanner) {
+      scanner = new Html5Qrcode("reader");
+    }
+
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: 220
+      },
+      onScanSuccess,
+      () => {}
+    );
+
+    running = true;
+
+    document.getElementById("stop").disabled = false;
+
+  } catch (error) {
+
+    document.getElementById("result").textContent =
+      "カメラ起動エラー：" + String(error);
+
+  } finally {
+
+    busy = false;
+
+    document.getElementById("start").disabled = running;
+
+  }
+
+}
+
+function onScanSuccess(decodedText) {
+
+  const id = String(decodedText).trim();
+
+  if (!["1001", "1002", "1003"].includes(id)) {
+
+    document.getElementById("result").textContent =
+      "対象外のQRコードです";
+
+    return;
+  }
+
+  const now = Date.now();
+
+  if (id === lastId && now - lastTime < 3000) {
+    return;
+  }
+
+  lastId = id;
+  lastTime = now;
+
+  const kind = document.getElementById("kind").value;
+
+  document.getElementById("result").textContent =
+    "✅ QR読み取り成功\n" +
+    "生徒ID：" + id + "\n" +
+    "区分：" + kind + "\n" +
+    "保存：未実行（テスト中）";
+
+}
+
+async function stopScanner() {
+
+  if (!running || busy) return;
+
+  busy = true;
+
+  try {
+
+    await scanner.stop();
+
+    running = false;
+
+    document.getElementById("stop").disabled = true;
+    document.getElementById("start").disabled = false;
+
+  } catch (error) {
+
+    document.getElementById("result").textContent =
+      "カメラ停止エラー：" + String(error);
+
+  } finally {
+
+    busy = false;
+
+  }
+
+}
+
+</script>
+
+</body>
+</html>
