@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教員認証 接続テスト</title>
+<style>body{font-family:system-ui,sans-serif;background:#f0f5fa;color:#14283d;max-width:600px;margin:auto;padding:18px}main{background:white;border-radius:16px;padding:20px}input{width:100%;box-sizing:border-box;padding:12px}button{padding:12px;border:0;border-radius:8px;background:#075a77;color:white;cursor:pointer}p{line-height:1.6}#status{background:#e8f3f8;padding:12px;border-radius:8px}</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script></head>
+<body><main><h1>教員認証 接続テスト</h1><p>テスト専用です。QR登録・生徒情報送信・スプレッドシート書き込みは行いません。</p>
+<label for="endpoint">テスト用Apps Script WebアプリURL（/exec）</label><input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+<p>① テスト用URLを入力 → ② 学校アカウントでログイン → ③ 新しいタブで検証結果を確認</p><div id="signin"></div><p id="status" role="status">Googleログインを準備しています</p></main>
+<script>
+(()=>{'use strict';
+const CLIENT_ID='512837827057-dh79s0j48v5o5573vnimea5fltk89pgh.apps.googleusercontent.com';
+const $=id=>document.getElementById(id);
+function onCredential(r){
+  if(!r?.credential){$('status').textContent='認証応答がありません';return;}
+  let url;
+  try{url=new URL($('endpoint').value.trim());if(url.protocol!=='https:'||url.hostname!=='script.google.com'||!url.pathname.endsWith('/exec'))throw Error('URLが不正です');}
+  catch(e){$('status').textContent='テスト用Apps Scriptの /exec URLを入力してください';return;}
+  const form=document.createElement('form');form.method='POST';form.action=url.href;form.target='_blank';form.style.display='none';
+  const input=document.createElement('input');input.type='hidden';input.name='credential';input.value=r.credential;form.append(input);document.body.append(form);
+  $('status').textContent='新しいタブに検証結果を表示します。ポップアップがブロックされた場合は許可してください。';
+  form.submit();setTimeout(()=>form.remove(),1000);
+}
+window.addEventListener('load',()=>{
+  if(!window.google?.accounts?.id){$('status').textContent='Googleライブラリを読み込めません';return;}
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCredential,auto_select:false});
+  google.accounts.id.renderButton($('signin'),{theme:'outline',size:'large',locale:'ja'});
+  $('status').textContent='テスト用URLを入力してGoogleログインしてください';
+});
+})();
+</script></body></html>
