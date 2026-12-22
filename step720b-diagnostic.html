@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>STEP720-B 診断起動</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eaf3f8;
+  padding: 25px;
+}
+
+main {
+  background: white;
+  max-width: 750px;
+  margin: auto;
+  padding: 25px;
+  border-radius: 12px;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin-bottom: 15px;
+}
+
+button {
+  background: #087394;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+pre {
+  background: #eaf3f8;
+  padding: 15px;
+  white-space: pre-wrap;
+}
+</style>
+</head>
+
+<body>
+
+<main>
+
+<h1>STEP720-B iframe構造診断起動</h1>
+
+<p>
+Apps Scriptのウィンドウ構造を診断します。
+認証・保存は行いません。
+</p>
+
+<label>STEP720-B専用WebアプリURL</label>
+
+<input
+  id="appUrl"
+  placeholder="Apps Scriptの/exec URLを入力">
+
+<button onclick="openDiagnostic()">
+① 診断画面を開く
+</button>
+
+<h3>通信状態</h3>
+
+<pre id="status">待機中</pre>
+
+</main>
+
+<script>
+
+let popup = null;
+let currentProbe = "";
+
+const statusElement =
+  document.getElementById("status");
+
+function openDiagnostic() {
+
+  try {
+
+    const input =
+      document.getElementById("appUrl").value.trim();
+
+    const url = new URL(input);
+
+    if (url.origin !== "https://script.google.com") {
+      throw new Error("Apps ScriptのURLではありません");
+    }
+
+    if (!url.pathname.endsWith("/exec")) {
+      throw new Error("/exec URLを指定してください");
+    }
+
+    const bytes =
+      crypto.getRandomValues(new Uint8Array(16));
+
+    currentProbe = Array.from(
+      bytes,
+      b => b.toString(16).padStart(2, "0")
+    ).join("");
+
+    url.searchParams.set("probe", currentProbe);
+
+    popup = window.open(
+      url.href,
+      "_blank",
+      "width=850,height=750"
+    );
+
+    statusElement.textContent = popup
+      ? "診断画面を開きました。"
+      : "ポップアップがブロックされました。";
+
+  } catch (error) {
+
+    statusElement.textContent =
+      "エラー: " + error.message;
+
+  }
+}
+
+window.addEventListener("message", function(event) {
+
+  const data = event.data;
+
+  if (!data || data.step !== "STEP720B") {
+    return;
+  }
+
+  if (data.type !== "DIAGNOSTIC") {
+    return;
+  }
+
+  if (!currentProbe || data.probe !== currentProbe) {
+    statusElement.textContent =
+      "接続識別子が一致しません。";
+    return;
+  }
+
+  const googleOrigin =
+    event.origin === "https://script.google.com" ||
+    /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/
+      .test(event.origin);
+
+  if (!googleOrigin) {
+    statusElement.textContent =
+      "送信元オリジンが一致しません。";
+    return;
+  }
+
+  statusElement.textContent =
+    "診断メッセージを受信しました。\n" +
+    "接続識別子: 一致\n" +
+    "送信元オリジン: 許可範囲内\n" +
+    "※教員認証や送信元ウィンドウの同一性は未検証です。";
+
+});
+
+</script>
+
+</body>
+</html>
