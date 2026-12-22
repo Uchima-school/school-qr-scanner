@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEP850 QR連続読み取り・認証付き保存連携テスト</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+body{margin:0;padding:16px;background:#eaf2f7;color:#19384a;font:16px system-ui,sans-serif}
+main{max-width:700px;margin:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 16px #1232}
+h1{font-size:1.5rem}label{display:block;font-weight:700;margin:14px 0 6px}
+input,button{padding:12px;font-size:16px;border-radius:9px}input{box-sizing:border-box;width:100%;border:1px solid #9ab}
+button{border:0;background:#086887;color:white;margin:7px 5px 7px 0;cursor:pointer}
+button:disabled{opacity:.45}button.secondary{background:#536d7c}
+#reader{max-width:550px;margin:12px auto}#status{background:#e7f3fa;padding:14px;border-radius:9px;white-space:pre-wrap}
+li{padding:5px 0}small{display:block;line-height:1.6}#count{font-weight:bold}
+</style></head><body><main>
+<h1>STEP850 QR連続読み取り・連携テスト</h1>
+<p>架空のテストQR「1001・1002・1003」を読み取ります。区分は登校固定です。</p>
+<p><strong>読み取るだけでは送信も保存もしません。</strong></p>
+<label for="appUrl">STEP800専用Apps Script WebアプリURL（/exec）</label>
+<input id="appUrl" type="url" autocomplete="off" spellcheck="false" placeholder="STEP800の/exec URLを貼り付け">
+<div><button id="start" type="button">カメラ開始</button><button id="stop" type="button" disabled>カメラ停止</button></div>
+<div id="reader"></div>
+<p id="status" role="status" aria-live="polite">STEP800のURLを入力してカメラを開始してください。</p>
+<p id="count">読み取り件数：0/3件</p><ol id="history"></ol>
+<button id="handoff" type="button" disabled>① 3件をSTEP800の確認画面へ渡す</button>
+<button id="clear" class="secondary" type="button" disabled>履歴を消去</button>
+<small>読み取り順序は問いません。3件がそろうとID順に並べてSTEP800へ渡します。別画面で教員認証と内容確認を行い、保存する場合は教員が明示的に操作します。履歴はページを閉じると消えます。実際の生徒QRは使用しないでください。</small>
+</main><script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const ids=['1001','1002','1003'];
+let scanner=null,running=false,busy=false;
+const records=[],seen=new Set();
+function show(t){$('status').textContent=t;}
+function validUrl(){
+ try{
+  const u=new URL($('appUrl').value.trim());
+  return u.origin==='https://script.google.com' &&
+    (/^\/macros\/s\/[^/]+\/exec$/.test(u.pathname)||/^\/a\/macros\/[^/]+\/s\/[^/]+\/exec$/.test(u.pathname));
+ }catch(_){return false;}
+}
+function update(){
+ $('start').disabled=running||busy;
+ $('stop').disabled=!running||busy;
+ $('handoff').disabled=busy||records.length!==3||!validUrl();
+ $('clear').disabled=busy||!records.length;
+ $('count').textContent='読み取り件数：'+records.length+'/3件';
+ const h=$('history');h.replaceChildren();
+ for(const r of records){const li=document.createElement('li');li.textContent=r.id+' ／ 登校（未保存）';h.append(li);}
+}
+function record(raw){
+ const id=String(raw).trim();
+ if(!ids.includes(id)){show('対象外のQRです。1001〜1003のみ読み取れます。');return;}
+ if(seen.has(id)){show('読み取り済み：'+id+'（重複を追加しません）');return;}
+ if(records.length>=3){show('3件そろっています。確認画面へ渡してください。');return;}
+ seen.add(id);records.push({id,kind:'登校'});
+ show('読み取り成功：'+id+' ／ 登校\n'+(records.length===3?'3件そろいました。確認画面へ進めます。':'次のQRをかざしてください。'));
+ update();
+}
+$('appUrl').addEventListener('input',update);
+$('start').addEventListener('click',async()=>{
+ if(running||busy)return;
+ if(typeof Html5Qrcode==='undefined'){show('QRライブラリを読み込めません。');return;}
+ busy=true;update();
+ try{
+  scanner=scanner||new Html5Qrcode('reader');
+  await scanner.start({facingMode:'environment'},{fps:8,qrbox:220},record,()=>{});
+  running=true;show('カメラ起動中。テストQRをかざしてください。');
+ }catch(e){show('カメラ起動エラー：'+String(e&&e.message||e));}
+ finally{busy=false;update();}
+});
+$('stop').addEventListener('click',async()=>{
+ if(!running||busy)return;
+ busy=true;update();
+ try{await scanner.stop();running=false;show('カメラを停止しました。読み取り履歴は残っています。');}
+ catch(e){show('停止エラー：'+String(e&&e.message||e));}
+ finally{busy=false;update();}
+});
+$('handoff').addEventListener('click',()=>{
+ if(busy||records.length!==3||!validUrl()){show('3件の読み取りと正しいSTEP800 URLが必要です。');return;}
+ const ordered=ids.map(id=>records.find(r=>r.id===id));
+ if(ordered.some(r=>!r)){show('3件がそろっていません。');return;}
+ const payload={version:'STEP780',records:ordered};
+ const url=new URL($('appUrl').value.trim());
+ url.searchParams.set('payload',JSON.stringify(payload));
+ // Open synchronously from the user click to avoid popup blocking.
+ const opened=window.open(url.href,'_blank','noopener');
+ show('STEP800の確認画面を開く操作を実行しました。新しいタブで教員認証・内容確認を行ってください。\n開かなければポップアップ設定を確認してください。ここでは未保存です。');
+});
+$('clear').addEventListener('click',()=>{
+ if(!confirm('読み取り履歴をすべて消去しますか？'))return;
+ records.length=0;seen.clear();update();show('履歴を消去しました。');
+});
+window.addEventListener('pagehide',()=>{if(running&&scanner)scanner.stop().catch(()=>{});});
+update();
+})();
+</script></body></html>
