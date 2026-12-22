@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STEP940 Googleログイン単独テスト</title>
+<style>body{font-family:system-ui,'Meiryo',sans-serif;background:#eaf3f8;color:#12344b;margin:0;padding:28px 14px}.card{max-width:650px;margin:25px auto;padding:26px;background:white;border-radius:16px;box-shadow:0 5px 18px #1234}h1{font-size:1.5rem}.notice{background:#edf6fb;padding:15px;border-radius:9px;margin:20px 0}#status{white-space:pre-wrap;line-height:1.7}button{padding:10px;margin-top:15px}small{display:block;margin-top:20px;line-height:1.7}</style>
+<script src="https://accounts.google.com/gsi/client?hl=ja" async defer onload="setupGoogle()" onerror="setStatus('Googleログイン用ライブラリを読み込めませんでした。')"></script>
+</head><body><main class="card"><h1>STEP940 Googleログイン単独テスト</h1><p>学校Googleアカウントのログイン応答を確認します。</p><div class="notice" id="status" role="status">ログイン用ライブラリの読み込み待ちです。</div><div id="loginButton"></div><button type="button" onclick="location.reload()">画面を再読み込み</button><small>このテストは保存・QR読取・Apps Script通信を行いません。IDトークンやメールアドレスは表示・送信・保存しません。画面上の成功表示はブラウザーで応答を受け取ったことのみを意味し、サーバー側の本人確認や教員権限の確認は未実施です。</small></main>
+<script>
+'use strict';
+const CLIENT_ID='512837827057-dh79s0j48v5o5573vnimea5fltk89pgh.apps.googleusercontent.com';
+function setStatus(message){document.getElementById('status').textContent=message;}
+function onCredential(response){
+ if(typeof response?.credential==='string' && response.credential.length>0){
+  // Credential is deliberately not decoded, logged, transmitted, or persisted.
+  setStatus('✅ Googleログインの応答を受信しました（通信テスト成功）。\n※本人確認・学校所属・教員権限の検証はまだ行っていません。');
+ }else{setStatus('ログイン応答に認証情報がありません。');}
+}
+function setupGoogle(){
+ try{
+  if(!window.google?.accounts?.id){setStatus('Googleログイン用ライブラリが利用できません。');return;}
+  google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCredential,auto_select:false,ux_mode:'popup',hd:'khsnet.ne.jp'});
+  google.accounts.id.renderButton(document.getElementById('loginButton'),{theme:'outline',size:'large',text:'signin_with',locale:'ja'});
+  setStatus('Googleログインボタンを表示しました。学校アカウントを選択してください。');
+ }catch(e){setStatus('ログインボタンの初期化に失敗しました。ブラウザー設定を確認してください。');}
+}
+</script></body></html>
