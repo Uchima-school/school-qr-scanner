@@ -1,0 +1,22 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP505 QR引き渡しテスト</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>body{font:16px system-ui,sans-serif;background:#eaf2f7;color:#19384a;padding:16px;margin:0}main{max-width:600px;margin:auto;background:white;padding:20px;border-radius:14px}label{display:block;font-weight:700;margin:15px 0 6px}input,select,button{box-sizing:border-box;width:100%;font-size:16px;padding:12px;border-radius:8px}input,select{border:1px solid #9cb2c1}button{background:#086887;color:white;border:0;margin:10px 0}button:disabled{opacity:.45}#reader{max-width:520px;margin:auto}#status{padding:14px;background:#e7f3fa;border-radius:10px;white-space:pre-wrap}small{display:block;line-height:1.6}</style></head>
+<body><main><h1>STEP505 QR引き渡しテスト</h1><p>1001〜1003専用。読み取り後、STEP377の認証画面に移動して手動保存します。</p>
+<label for="endpoint">STEP377のWebアプリURL（/exec）</label><input id="endpoint" type="url" placeholder="Apps Scriptの /exec URL" autocomplete="off">
+<label for="kind">区分</label><select id="kind"><option>登校</option><option>下校</option></select>
+<button id="start" type="button">カメラ開始</button><button id="stop" type="button" disabled>カメラ停止</button>
+<div id="reader"></div><p id="status" role="status" aria-live="polite">QRを読み取ってください。</p>
+<button id="handoff" type="button" disabled>STEP377の保存画面を開く</button>
+<small>URLに含まれるのは架空のテストIDと区分だけです。実際の生徒ID・認証トークンは使わないでください。移動だけでは保存されません。</small>
+</main><script>
+(()=>{'use strict';const $=id=>document.getElementById(id);let scanner=null,running=false,busy=false,readId='';const show=t=>$('status').textContent=t;
+function endpoint(){try{const u=new URL($('endpoint').value.trim());if(u.protocol!=='https:'||u.hostname!=='script.google.com'||!/^\/macros\/s\/[^/]+\/exec$/.test(u.pathname))return null;return u;}catch(e){return null;}}
+function update(){$('start').disabled=running||busy;$('stop').disabled=!running||busy;$('handoff').disabled=!readId||!endpoint();}
+async function stop(){if(!running||busy)return;busy=true;update();try{await scanner.stop();running=false;}catch(e){show('停止エラー：'+String(e));}finally{busy=false;update();}}
+$('start').addEventListener('click',async()=>{if(running||busy)return;if(!endpoint()){show('STEP377の正しい /exec URLを入力してください。');return;}if(typeof Html5Qrcode==='undefined'){show('QRライブラリを読み込めません。');return;}busy=true;readId='';update();try{scanner=scanner||new Html5Qrcode('reader');await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},text=>{const id=String(text).trim();if(!['1001','1002','1003'].includes(id)){show('対象外のQRです。');return;}if(readId)return;readId=id;show('読み取り成功：'+id+' ／ '+$('kind').value+'\n保存はまだ行っていません。');update();stop();},()=>{});running=true;show('カメラ起動中。テストQRをかざしてください。');}catch(e){show('カメラ起動エラー：'+String(e));}finally{busy=false;update();}});
+$('stop').addEventListener('click',stop);
+$('endpoint').addEventListener('input',update);
+$('kind').addEventListener('change',()=>{if(readId)show('読み取り済み：'+readId+' ／ '+$('kind').value+'（未保存）');});
+$('handoff').addEventListener('click',()=>{const u=endpoint();if(!u||!readId){show('URLまたはQR結果を確認してください。');return;}u.searchParams.set('studentId',readId);u.searchParams.set('kind',$('kind').value);window.location.assign(u.href);});
+window.addEventListener('pagehide',()=>{if(running&&scanner)scanner.stop().catch(()=>{});});
+})();</script></body></html>
