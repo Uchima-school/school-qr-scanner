@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP760 URL引き渡しテスト</title><style>body{font-family:system-ui,sans-serif;background:#eaf3f8;padding:24px;color:#14354b}main{background:#fff;max-width:720px;margin:auto;padding:28px;border-radius:14px}input{width:100%;box-sizing:border-box;padding:12px;font-size:15px}button{margin-top:14px;background:#087394;color:white;border:0;border-radius:7px;padding:13px;cursor:pointer}pre{white-space:pre-wrap;background:#edf5f9;padding:15px}</style></head><body><main><h1>STEP760 URL引き渡しテスト</h1><p>固定の架空テストデータ「1001／登校」のみを送ります。保存・認証はありません。</p><label for="url">STEP760専用Apps Script WebアプリURL（/exec）</label><input id="url" type="url" placeholder="STEP760の/exec URLを貼り付け"><button id="open">① テストID 1001を渡して開く</button><pre id="status">待機中</pre></main><script>
+const statusEl=document.getElementById('status');
+document.getElementById('open').addEventListener('click',()=>{
+ try {
+  const u=new URL(document.getElementById('url').value.trim());
+  if(u.origin!=='https://script.google.com'|| !(/^\/macros\/s\/[^/]+\/exec$/.test(u.pathname)||/^\/a\/macros\/[^/]+\/s\/[^/]+\/exec$/.test(u.pathname)))throw Error('STEP760専用のApps Script /exec URLを入力してください。');
+  u.searchParams.set('version','STEP760');
+  u.searchParams.set('test_id','1001');
+  u.searchParams.set('kind','登校');
+  const w=window.open(u.href,'_blank');
+  statusEl.textContent=w?'テスト画面を開きました。Apps Script側に「検証結果 OK」が表示されるか確認してください。':'ポップアップがブロックされました。';
+ }catch(e){statusEl.textContent='URLエラー：'+e.message;}
+});
+</script></body></html>
