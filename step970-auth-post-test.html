@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP970 認証付きPOST送信テスト</title>
+<style>body{font-family:system-ui,'Meiryo',sans-serif;background:#eaf3f8;color:#16354a;padding:20px}.card{max-width:720px;margin:25px auto;background:white;border-radius:16px;padding:26px;box-shadow:0 4px 18px #1232}h1{font-size:1.5rem}label{display:block;font-weight:600;margin-top:22px}input{box-sizing:border-box;width:100%;padding:13px;margin:8px 0 14px;border:1px solid #a9bbc5;border-radius:7px}button{background:#087392;color:white;border:0;border-radius:8px;padding:13px 18px;font-size:1rem;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #f2aa34;outline-offset:2px}#status{background:#eaf3f8;padding:16px;border-radius:9px;white-space:pre-wrap;line-height:1.7;margin-top:20px}small{display:block;line-height:1.8;margin-top:18px}@media(prefers-color-scheme:dark){body{background:#152734;color:#e8f3f8}.card{background:#203847}input{background:#152734;color:#fff;border-color:#9ab3c2}#status{background:#294859}}</style>
+</head><body><main class="card"><h1>STEP970 認証付きPOST送信テスト</h1><p>固定文字列 <strong>STEP970-TEST-OK</strong> のみを送信します。</p><label for="url">STEP970専用Apps Script WebアプリURL（/exec）</label><input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="学校用WebアプリURLを貼り付け"><button id="send" type="button">① POST送信（新しいタブで結果確認）</button><div id="status" role="status" aria-live="polite">STEP970のURLを入力してください。</div><small>このテストは生徒情報・IDトークンを送信せず、保存処理も行いません。送信結果は新しいタブで確認してください。認証成功の表示は、STEP970側の認証処理によるものです。今回のテストだけではGitHub Pages上のGoogleログイン情報をサーバー検証できたことにはなりません。</small>
+<form id="post" method="post" target="_blank" style="display:none"><input type="hidden" name="test" value="STEP970-TEST-OK"></form></main>
+<script>
+'use strict';
+const input=document.getElementById('url');const status=document.getElementById('status');const form=document.getElementById('post');
+document.getElementById('send').addEventListener('click',()=>{
+ let v=input.value.trim();let parsed;
+ try{parsed=new URL(v);}catch(e){status.textContent='URLを正しく貼り付けてください。';return;}
+ const path=parsed.pathname;
+ const normal=/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+ const domain=/^\/a\/macros\/[A-Za-z0-9.-]+\/s\/[A-Za-z0-9_-]+\/exec$/;
+ if(parsed.protocol!=='https:'||parsed.hostname!=='script.google.com'||parsed.search||parsed.hash||!(normal.test(path)||domain.test(path))){status.textContent='STEP970専用のHTTPS WebアプリURL（末尾 /exec）を確認してください。';return;}
+ form.action=parsed.href;
+ status.textContent='POST送信を開始しました。新しいタブの結果を確認してください。\n新しいタブが開かない場合は、Chromeのポップアップ設定を確認してください。';
+ form.submit();
+});
+</script></body></html>
