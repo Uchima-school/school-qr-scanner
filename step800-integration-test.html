@@ -1,0 +1,13 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP800 統合テスト起動</title><style>body{font:16px system-ui;background:#eaf2f7;color:#19384a;padding:20px}main{max-width:700px;margin:auto;background:white;border-radius:14px;padding:26px}input{width:100%;box-sizing:border-box;padding:12px}button{margin-top:12px;background:#086887;color:white;border:0;border-radius:8px;padding:12px}pre{white-space:pre-wrap;background:#eaf3f8;padding:14px}</style></head><body><main><h1>STEP800 認証付き統合テスト起動</h1><p>架空の3件のみをURLで引き渡します。開くだけでは保存されません。</p><label for="url">STEP800専用Apps Script WebアプリURL（/exec）</label><input id="url" type="url" placeholder="STEP800の/exec URL"><button id="open">① 認証付き確認画面を開く</button><pre id="status">待機中</pre></main><script>
+const statusEl=document.getElementById('status');
+document.getElementById('open').onclick=()=>{
+ try{
+  const u=new URL(document.getElementById('url').value.trim());
+  if(u.origin!=='https://script.google.com'||!(/^\/macros\/s\/[^/]+\/exec$/.test(u.pathname)||/^\/a\/macros\/[^/]+\/s\/[^/]+\/exec$/.test(u.pathname)))throw Error('STEP800専用/exec URLを指定してください');
+  const payload={version:'STEP780',records:[{id:'1001',kind:'登校'},{id:'1002',kind:'登校'},{id:'1003',kind:'登校'}]};
+  u.searchParams.set('payload',JSON.stringify(payload));
+  const w=window.open(u.href,'_blank');
+  statusEl.textContent=w?'確認画面を開きました。認証結果と受信内容を確認してください。':'ポップアップがブロックされました。';
+ }catch(e){statusEl.textContent='URLエラー：'+e.message;}
+};
+</script></body></html>
