@@ -1,22 +1,630 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP1200-S-F3 QR読み取りテスト</title>
-<style>*{box-sizing:border-box}body{margin:0;padding:18px;background:#eaf3f8;color:#12344b;font-family:system-ui,sans-serif}.box{max-width:720px;margin:auto;background:white;padding:24px;border-radius:14px}h1{font-size:1.4rem}.note{background:#fff3d6;padding:14px;border-radius:8px}video{width:100%;max-height:380px;background:#182a34;border-radius:8px;object-fit:contain}button,input{font:inherit;padding:12px;border-radius:7px}button{border:0;background:#076c88;color:white;cursor:pointer;margin:5px 5px 5px 0}button:disabled{background:#999;cursor:not-allowed}input{width:100%;border:1px solid #a9c2d0}label{display:block;font-weight:bold;margin-top:14px}.status{padding:14px;background:#edf5f8;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}#result{font-size:1.2rem;font-weight:bold;color:#14633b}small{color:#526c79}button:focus-visible,input:focus-visible{outline:3px solid #edb94d}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script></head>
-<body><main class="box"><h1>STEP1200-S-F3 QR読み取りテスト</h1><p class="note">テスト専用です。生徒ID 1001・1002・1003 のみ受け付けます。画像・IDはサーバーに送信せず、保存もしません。Apps Scriptとの連携は未実装です。</p>
-<video id="video" autoplay muted playsinline aria-label="カメラ映像"></video><canvas id="canvas" hidden></canvas>
-<div><button id="start" type="button">カメラ開始</button><button id="stop" type="button" disabled>カメラ停止</button><button id="reset" type="button">結果をクリア</button></div>
-<label for="manual">カメラを使わない入力テスト</label><input id="manual" inputmode="numeric" autocomplete="off" placeholder="1001"><button id="apply" type="button">IDを確認</button>
-<h2>読み取り結果</h2><p id="result" aria-live="polite">未読み取り</p><p id="status" class="status" role="status" aria-live="polite">待機中。HTTPSのGitHub Pagesで開いてください。</p><small>カメラの使用にはブラウザの許可が必要です。読み取り後は自動停止します。外部のjsQRライブラリを読み込むため、初回表示にはネット接続が必要です。</small></main>
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+>
+
+<title>STEP1200-S-G QR Scanner</title>
+
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #eaf3f8;
+    color: #12344b;
+    font-family: system-ui, sans-serif;
+  }
+
+  main {
+    max-width: 720px;
+    margin: auto;
+    padding: 24px;
+    background: white;
+    border-radius: 14px;
+  }
+
+  h1 { font-size: 24px; }
+
+  .notice {
+    padding: 14px;
+    background: #fff4d6;
+    border-radius: 8px;
+  }
+
+  video {
+    width: 100%;
+    max-height: 380px;
+    margin-top: 16px;
+    background: #182a34;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  button {
+    padding: 13px 17px;
+    margin: 8px 8px 8px 0;
+    background: #087c9a;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    background: #999;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid #b7cbd5;
+    border-radius: 7px;
+  }
+
+  label {
+    display: block;
+    margin: 16px 0 6px;
+    font-weight: bold;
+  }
+
+  .status {
+    padding: 14px;
+    background: #edf5f8;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .success {
+    background: #e2f5e8;
+  }
+
+  @media(max-width:600px) {
+    main { padding: 16px; }
+    button { width: 100%; }
+  }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script>
+
+</head>
+
+<body>
+
+<main>
+
+<h1>STEP1200-S-G</h1>
+
+<p>QRコード読み取り・連携テスト</p>
+
+<div class="notice">
+  生徒ID 1001・1002・1003 のみ受け付けます。<br>
+  保存処理は行いません。
+</div>
+
+<video
+  id="video"
+  autoplay
+  muted
+  playsinline>
+</video>
+
+<canvas id="canvas" hidden></canvas>
+
+<div>
+  <button type="button" id="start">
+    カメラ開始
+  </button>
+
+  <button type="button" id="stop" disabled>
+    カメラ停止
+  </button>
+
+  <button type="button" id="reset">
+    結果をクリア
+  </button>
+</div>
+
+<label for="manual">
+  手動入力テスト
+</label>
+
+<input
+  id="manual"
+  type="text"
+  inputmode="numeric"
+  placeholder="1001"
+>
+
+<button type="button" id="apply">
+  IDを確認
+</button>
+
+<h2>読み取り結果</h2>
+
+<p id="result" aria-live="polite">
+  未読み取り
+</p>
+
+<p id="status"
+   class="status"
+   aria-live="polite">
+  待機中
+</p>
+
+<button type="button" id="resend" disabled>
+  元の画面へ再送信
+</button>
+
+</main>
+
 <script>
-(()=>{'use strict';
-const root=document.querySelector('.box');const $=id=>root.querySelector('#'+id);
-const video=$('video'),canvas=$('canvas'),status=$('status'),result=$('result'),start=$('start'),stop=$('stop');
-let stream=null,timer=null,busy=false,generation=0;
-function message(text){status.textContent=text}
-function halt(){generation++;if(timer!==null){clearTimeout(timer);timer=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;start.disabled=false;stop.disabled=true;busy=false}
-function accept(raw){const id=String(raw||'').trim();if(!['1001','1002','1003'].includes(id)){message('未登録または不正なQR内容です。1001・1002・1003のみ有効です。');return false}halt();result.textContent='読み取り成功：生徒ID '+id;message('検証成功。保存は行っていません。');return true}
-async function scan(g){if(g!==generation||!stream)return;if(busy)return;busy=true;try{if(video.readyState>=2&&video.videoWidth>0){const w=Math.min(640,video.videoWidth),h=Math.round(w*video.videoHeight/video.videoWidth);canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,w,h);const frame=ctx.getImageData(0,0,w,h);const found=window.jsQR(frame.data,w,h,{inversionAttempts:'attemptBoth'});if(found){accept(found.data);return}}}catch(e){message('読み取り処理エラー: '+e.message);halt();return}finally{busy=false}if(g===generation&&stream)timer=setTimeout(()=>scan(g),180)}
-start.addEventListener('click',async()=>{halt();result.textContent='未読み取り';if(!window.isSecureContext){message('HTTPSで開いてください。');return}if(typeof window.jsQR!=='function'){message('QR解析ライブラリを読み込めません。ネット接続とCDNへのアクセスを確認してください。');return}if(!navigator.mediaDevices?.getUserMedia){message('このブラウザではカメラAPIを使用できません。');return}start.disabled=true;stop.disabled=false;message('カメラの許可を確認しています...');const g=++generation;try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});if(g!==generation){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;await video.play();if(g!==generation)return;message('カメラ起動中。QRコードを映してください。');scan(g)}catch(e){if(g!==generation)return;message('カメラ起動失敗: '+e.name+' / '+e.message+'。サイト権限・OSのカメラ設定を確認してください。');halt()}});
-stop.addEventListener('click',()=>{halt();message('カメラを停止しました。')});$('reset').addEventListener('click',()=>{halt();$('manual').value='';result.textContent='未読み取り';message('待機中')});$('apply').addEventListener('click',()=>accept($('manual').value));$('manual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();accept(e.currentTarget.value)}});window.addEventListener('pagehide',halt);
-})();
-</script></body></html>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+const video = $('video');
+const canvas = $('canvas');
+const result = $('result');
+const statusBox = $('status');
+
+const startButton = $('start');
+const stopButton = $('stop');
+
+const allowedIds = ['1001', '1002', '1003'];
+
+let stream = null;
+let timer = null;
+let generation = 0;
+let busy = false;
+
+let lastId = null;
+let acknowledged = false;
+
+// ==================================================
+// 連携情報
+// ==================================================
+
+const params =
+  new URLSearchParams(window.location.search);
+
+const nonce = params.get('nonce');
+const receiverOriginText =
+  params.get('receiverOrigin');
+
+let receiverOrigin = null;
+
+try {
+
+  if (
+    nonce &&
+    /^[0-9a-f-]{36}$/i.test(nonce) &&
+    receiverOriginText
+  ) {
+
+    const u = new URL(receiverOriginText);
+
+    if (
+      u.protocol === 'https:' &&
+      (
+        u.hostname === 'googleusercontent.com' ||
+        u.hostname.endsWith('.googleusercontent.com')
+      )
+    ) {
+      receiverOrigin = u.origin;
+    }
+  }
+
+} catch (error) {
+  receiverOrigin = null;
+}
+
+// ==================================================
+// 状態表示
+// ==================================================
+
+function message(text) {
+  statusBox.textContent = text;
+}
+
+// ==================================================
+// カメラ停止
+// ==================================================
+
+function halt() {
+
+  generation++;
+
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+
+  if (stream) {
+    stream.getTracks().forEach(
+      track => track.stop()
+    );
+    stream = null;
+  }
+
+  video.pause();
+  video.srcObject = null;
+
+  startButton.disabled = false;
+  stopButton.disabled = true;
+
+  busy = false;
+}
+
+// ==================================================
+// 元画面への送信
+// ==================================================
+
+function sendResult(id) {
+
+  if (
+    !receiverOrigin ||
+    !nonce ||
+    !window.opener ||
+    window.opener.closed
+  ) {
+    message(
+      '読み取り成功。ただし元画面への自動連携は利用できません。'
+    );
+    return false;
+  }
+
+  try {
+
+    window.opener.postMessage(
+      {
+        type: 'STEP1200_S_QR_RESULT',
+        nonce: nonce,
+        id: id
+      },
+      receiverOrigin
+    );
+
+    message(
+      '生徒IDを送信しました。\n' +
+      '元画面からの受信確認を待っています。'
+    );
+
+    return true;
+
+  } catch (error) {
+
+    message(
+      '送信エラー：' + error.message
+    );
+
+    return false;
+  }
+}
+
+// ==================================================
+// QR読み取り成功
+// ==================================================
+
+function accept(raw) {
+
+  const id = String(raw || '').trim();
+
+  if (!allowedIds.includes(id)) {
+
+    message(
+      '未登録の生徒IDです。\n' +
+      '1001・1002・1003のみ有効です。'
+    );
+
+    return false;
+  }
+
+  halt();
+
+  lastId = id;
+  acknowledged = false;
+
+  result.textContent =
+    '読み取り成功：生徒ID ' + id;
+
+  $('resend').disabled = false;
+
+  sendResult(id);
+
+  return true;
+}
+
+// ==================================================
+// 受信確認ACK
+// ==================================================
+
+window.addEventListener('message', function(event) {
+
+  if (!receiverOrigin) return;
+
+  if (event.origin !== receiverOrigin) return;
+
+  if (event.source !== window.opener) return;
+
+  const data = event.data;
+
+  if (
+    !data ||
+    data.type !== 'STEP1200_S_QR_ACK' ||
+    data.nonce !== nonce ||
+    data.id !== lastId
+  ) return;
+
+  acknowledged = true;
+
+  $('resend').disabled = true;
+
+  message(
+    '連携成功！\n' +
+    '元の入力画面で生徒ID ' +
+    lastId +
+    ' を受信しました。\n' +
+    '保存処理は行っていません。'
+  );
+
+});
+
+// ==================================================
+// QR解析
+// ==================================================
+
+async function scan(g) {
+
+  if (g !== generation || !stream) return;
+
+  if (busy) return;
+
+  busy = true;
+
+  try {
+
+    if (
+      video.readyState >= 2 &&
+      video.videoWidth > 0
+    ) {
+
+      const width =
+        Math.min(640, video.videoWidth);
+
+      const height = Math.round(
+        width *
+        video.videoHeight /
+        video.videoWidth
+      );
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext(
+        '2d',
+        { willReadFrequently: true }
+      );
+
+      ctx.drawImage(
+        video,
+        0,
+        0,
+        width,
+        height
+      );
+
+      const frame = ctx.getImageData(
+        0,
+        0,
+        width,
+        height
+      );
+
+      const found = window.jsQR(
+        frame.data,
+        width,
+        height,
+        {
+          inversionAttempts: 'attemptBoth'
+        }
+      );
+
+      if (found) {
+
+        accept(found.data);
+        return;
+
+      }
+    }
+
+  } catch (error) {
+
+    message(
+      'QR解析エラー：' + error.message
+    );
+
+    halt();
+    return;
+
+  } finally {
+    busy = false;
+  }
+
+  if (g === generation && stream) {
+    timer = setTimeout(
+      () => scan(g),
+      180
+    );
+  }
+}
+
+// ==================================================
+// カメラ開始
+// ==================================================
+
+startButton.addEventListener('click', async function() {
+
+  halt();
+
+  result.textContent = '未読み取り';
+
+  if (!window.isSecureContext) {
+    message('HTTPSで開いてください。');
+    return;
+  }
+
+  if (typeof window.jsQR !== 'function') {
+    message(
+      'QR解析ライブラリを読み込めません。'
+    );
+    return;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    message(
+      'カメラAPIを利用できません。'
+    );
+    return;
+  }
+
+  startButton.disabled = true;
+  stopButton.disabled = false;
+
+  message('カメラを起動しています...');
+
+  const g = ++generation;
+
+  try {
+
+    const s =
+      await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: {
+            ideal: 'environment'
+          }
+        }
+      });
+
+    if (g !== generation) {
+      s.getTracks().forEach(
+        track => track.stop()
+      );
+      return;
+    }
+
+    stream = s;
+
+    video.srcObject = s;
+
+    await video.play();
+
+    if (g !== generation) return;
+
+    message(
+      'カメラ起動成功。\n' +
+      'QRコードを映してください。'
+    );
+
+    scan(g);
+
+  } catch (error) {
+
+    if (g !== generation) return;
+
+    message(
+      'カメラ起動失敗：' +
+      error.name +
+      '\n' +
+      error.message
+    );
+
+    halt();
+  }
+
+});
+
+// ==================================================
+// 手動停止
+// ==================================================
+
+stopButton.addEventListener('click', function() {
+
+  halt();
+
+  message('カメラを停止しました。');
+
+});
+
+// ==================================================
+// 手動入力
+// ==================================================
+
+$('apply').addEventListener('click', function() {
+
+  accept($('manual').value);
+
+});
+
+$('manual').addEventListener('keydown', function(e) {
+
+  if (e.key === 'Enter') {
+
+    e.preventDefault();
+
+    accept(e.currentTarget.value);
+
+  }
+});
+
+// ==================================================
+// 再送信
+// ==================================================
+
+$('resend').addEventListener('click', function() {
+
+  if (!lastId || acknowledged) return;
+
+  sendResult(lastId);
+
+});
+
+// ==================================================
+// クリア
+// ==================================================
+
+$('reset').addEventListener('click', function() {
+
+  halt();
+
+  lastId = null;
+  acknowledged = false;
+
+  $('manual').value = '';
+  $('resend').disabled = true;
+
+  result.textContent = '未読み取り';
+
+  message('待機中');
+
+});
+
+// ==================================================
+// 終了時
+// ==================================================
+
+window.addEventListener('pagehide', halt);
+
+</script>
+
+</body>
+</html>
