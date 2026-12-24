@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR読み取り専用・スマートフォン検証</title><style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#eaf3f8;color:#172e3b;font-family:system-ui,'Meiryo',sans-serif}main{max-width:640px;margin:auto;background:#fff;padding:22px;border-radius:16px}h1{font-size:1.4rem}.notice{background:#fff3d6;padding:14px;border-radius:8px;line-height:1.6}button{font-size:1rem;padding:12px 18px;background:#087d9c;border:0;color:white;border-radius:8px;margin:10px 5px 10px 0}button:disabled{background:#aaa}#reader{width:100%;margin:14px auto;min-height:60px}#result{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf5f8;border-radius:8px;padding:18px;min-height:80px;font-size:1.2rem}small{color:#526674}
+</style></head><body><main><h1>QR読み取り専用・スマートフォン検証</h1>
+<p class="notice"><strong>保存・送信しない検証ページ</strong><br>QRに含まれる文字をこの端末の画面に表示するだけです。生徒ID一覧・氏名・出欠記録の登録機能はありません。公共の場では読み取り結果を他人に見せないでください。</p>
+<button id="start">カメラ開始</button><button id="stop" disabled>カメラ停止</button><button id="clear">結果を消去</button>
+<div id="reader"></div><h2>読み取り結果</h2><div id="result" role="status" aria-live="polite">未読み取り</div>
+<p><small>HTTPSのページで開いてください。カメラ利用の許可が必要です。読み取り結果は画面表示のみで、ネットワーク送信、端末保存、スプレッドシートへの記録は行いません。カメラ用ライブラリのみ外部CDNから読み込みます。</small></p></main>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script>
+'use strict';
+const startButton=document.getElementById('start'),stopButton=document.getElementById('stop'),result=document.getElementById('result');
+let reader=null,running=false,last='';
+function show(value){
+ const text=String(value??'').trim();if(text===last)return;last=text;
+ const kind=/^[1-9][0-9]{6}$/.test(text)?'7桁の生徒ID形式':'7桁の生徒ID形式ではありません';
+ result.textContent='読み取り成功\n内容：'+text+'\n形式：'+kind+'\n保存・送信：なし';
+}
+async function start(){
+ if(running)return;
+ if(!window.isSecureContext){result.textContent='HTTPSなどの安全なページで開いてください。';return;}
+ if(typeof Html5Qrcode==='undefined'){result.textContent='カメラ用ライブラリを読み込めません。通信状況を確認してください。';return;}
+ try{
+  reader=new Html5Qrcode('reader');
+  await reader.start({facingMode:'environment'},{fps:8,qrbox:(w,h)=>{const n=Math.min(250,Math.floor(Math.min(w,h)*0.7));return {width:Math.max(100,n),height:Math.max(100,n)};}},show,()=>{});
+  running=true;startButton.disabled=true;stopButton.disabled=false;
+ }catch(e){result.textContent='カメラ起動エラー：'+String(e);reader=null;}
+}
+async function stop(){
+ if(!reader)return;
+ try{if(running)await reader.stop();reader.clear();}catch(e){result.textContent='停止時のエラー：'+String(e);}finally{reader=null;running=false;startButton.disabled=false;stopButton.disabled=true;}
+}
+startButton.addEventListener('click',start);stopButton.addEventListener('click',stop);
+document.getElementById('clear').addEventListener('click',()=>{last='';result.textContent='未読み取り';});
+window.addEventListener('pagehide',()=>{if(reader&&running)reader.stop().catch(()=>{});});
+</script></body></html>
