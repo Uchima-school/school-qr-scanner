@@ -1,42 +1,21 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP1200-S-G 28名QR読取検証</title>
-<style>body{font-family:system-ui,'Meiryo',sans-serif;background:#eaf3f8;color:#20313d;margin:0;padding:18px}main{max-width:760px;margin:auto;background:white;border-radius:16px;padding:24px;box-shadow:0 4px 22px #1232}h1{font-size:24px}button{border:0;background:#087e9c;color:white;padding:12px 18px;border-radius:7px;margin:5px 6px 5px 0;font-weight:bold;cursor:pointer}button:disabled{background:#999}input{font-size:18px;padding:10px;width:95%;max-width:400px}#reader{max-width:620px;margin:16px 0;background:#152c39;min-height:80px}#result{white-space:pre-wrap;background:#f0f5f7;padding:16px;border-radius:8px;min-height:60px} .notice{background:#fff3d6;padding:15px;border-radius:8px} .good{color:#06733c}.bad{color:#b02920}small{color:#54636e}</style></head><body><main>
-<h1>STEP1200-S-G　QR読み取り検証</h1>
-<div class="notice"><strong>28名の既存QR（7桁の生徒ID）を確認します。</strong><br>読み取り専用です。出欠記録・生徒情報は送信も保存もしません。</div>
-<p><button id="start">カメラ開始</button><button id="stop" disabled>カメラ停止</button><button id="clear">結果をクリア</button></p>
-<div id="reader"></div>
-<h2>手動入力テスト</h2><label>生徒ID <input id="id" inputmode="numeric" autocomplete="off" placeholder="7桁の生徒ID" maxlength="20"></label><br><button id="check">IDを確認</button>
-<h2>読み取り結果</h2><div id="result" role="status" aria-live="polite">未読み取り</div>
-<p><small>登録済み28件のIDと照合します。氏名は表示しません。カメラの読み取りにはHTTPSとカメラ権限が必要です。外部ライブラリの読み込みに失敗した場合は手動入力のみ利用できます。</small></p>
-</main><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP1200-S-G QR読取検証</title><style>body{font-family:system-ui,sans-serif;background:#eaf3f8;padding:18px;color:#20313d}main{max-width:760px;margin:auto;background:white;padding:24px;border-radius:16px}button,a.go{display:inline-block;background:#087e9c;color:white;padding:12px 18px;border:0;border-radius:7px;margin:5px;text-decoration:none}button:disabled{background:#999}input{font-size:18px;padding:10px}#reader{max-width:620px;margin:16px 0}#result{white-space:pre-wrap;background:#f0f5f7;padding:16px}.notice{background:#fff3d6;padding:15px}.bad{color:#b02920}.good{color:#06733c}</style></head><body><main><h1>STEP1200-S-G QR読み取り検証</h1><p class="notice">既存28名のQRを読み取ります。照合後、教員認証付きの別画面に移動します。保存処理はありません。</p><button id="start">カメラ開始</button><button id="stop" disabled>カメラ停止</button><button id="clear">結果をクリア</button><div id="reader"></div><h2>手動入力テスト</h2><input id="id" inputmode="numeric" placeholder="7桁の生徒ID"><button id="check">IDを確認</button><h2>読み取り結果</h2><div id="result" role="status" aria-live="polite">未読み取り</div><p id="handoff" hidden><a class="go" id="go" rel="noreferrer" href="#">検証画面へ進む</a></p></main><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script>
 'use strict';
-const IDS=Object.freeze(['2201010','2301003','2301018','2401001','2401003','2401004','2401006','2401007','2401009','2501001','2501007','2501008','2501009','2501010','2501011','2501013','2601001','2601002','2601003','2601004','2601005','2601006','2601007','2601008','2601009','2601010','2601011','2601012']);
-const known=new Set(IDS), result=document.getElementById('result');
+const IDS=Object.freeze(['2201010','2301003','2301018','2401001','2401003','2401004','2401006','2401007','2401009','2501001','2501007','2501008','2501009','2501010','2501011','2501013','2601001','2601002','2601003','2601004','2601005','2601006','2601007','2601008','2601009','2601010','2601011','2601012']);const known=new Set(IDS),result=document.getElementById('result');const $=id=>document.getElementById(id);
+const APP_URL="https://script.google.com/a/macros/khsnet.ne.jp/s/AKfycbygK4sA-pr6iaGtxZetsLDq7ZK7pt4cETgfC_N04PPCW2nuAJ_vOj_u8ZGbEh8BP60OGQ/exec";
 let scanner=null,running=false,last='';
 function verify(raw){
- const value=String(raw??'').trim();
- if(value===last && running)return;
- last=value;
- if(!/^[1-9][0-9]{6}$/.test(value)){result.className='bad';result.textContent='形式エラー：7桁の生徒IDではありません。\n取得値：'+value;return;}
- if(!known.has(value)){result.className='bad';result.textContent='未登録ID：'+value+'\n28名の検証名簿にありません。';return;}
+ const value=String(raw??'').trim();if(value===last&&running)return;last=value;$('handoff').hidden=true;
+ if(!/^[1-9][0-9]{6}$/.test(value)){result.className='bad';result.textContent='形式エラー：7桁の生徒IDではありません。';return;}
+ if(!known.has(value)){result.className='bad';result.textContent='未登録ID：'+value;return;}
  result.className='good';result.textContent='照合OK\n生徒ID：'+value+'\n対象：28名中 '+(IDS.indexOf(value)+1)+' 番目\n保存処理：なし';
+ $('id').value=value;$('go').href=APP_URL+'?sid='+encodeURIComponent(value);$('handoff').hidden=false;
 }
-async function start(){
- if(running)return;
- if(typeof Html5Qrcode==='undefined'){result.textContent='カメラ用ライブラリを読み込めません。通信を確認するか手動入力を使用してください。';return;}
- try{
-  scanner=new Html5Qrcode('reader');
-  await scanner.start({facingMode:'environment'},{fps:8,qrbox:{width:220,height:220}},text=>verify(text),()=>{});
-  running=true;document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;
- }catch(e){result.className='bad';result.textContent='カメラ開始失敗：'+String(e);scanner=null;}
-}
-async function stop(){
- if(!scanner)return;
- try{if(running)await scanner.stop();scanner.clear();}catch(e){result.textContent='カメラ停止時の確認：'+String(e);}finally{running=false;scanner=null;document.getElementById('start').disabled=false;document.getElementById('stop').disabled=true;}
-}
-document.getElementById('start').addEventListener('click',start);
-document.getElementById('stop').addEventListener('click',stop);
-document.getElementById('check').addEventListener('click',()=>{last='';verify(document.getElementById('id').value);});
-document.getElementById('clear').addEventListener('click',()=>{last='';result.className='';result.textContent='未読み取り';document.getElementById('id').value='';});
+async function start(){if(running)return;if(typeof Html5Qrcode==='undefined'){result.textContent='QRライブラリを読み込めません。';return;}
+ try{scanner=new Html5Qrcode('reader');await scanner.start({facingMode:'environment'},{fps:8,qrbox:{width:220,height:220}},text=>verify(text),()=>{});running=true;$('start').disabled=true;$('stop').disabled=false;}
+ catch(e){result.className='bad';result.textContent='カメラ開始失敗：'+String(e);scanner=null;}}
+async function stop(){if(!scanner)return;try{if(running)await scanner.stop();scanner.clear();}catch(e){}finally{running=false;scanner=null;$('start').disabled=false;$('stop').disabled=true;}}
+$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+$('check').addEventListener('click',()=>{last='';verify($('id').value);});
+$('clear').addEventListener('click',()=>{last='';result.className='';result.textContent='未読み取り';$('id').value='';$('handoff').hidden=true;});
 window.addEventListener('pagehide',()=>{if(scanner&&running)scanner.stop().catch(()=>{});});
 </script></body></html>
